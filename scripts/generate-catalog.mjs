@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Zero-dependency catalog generator for saratonin-skills.
- * Scans skills/<slug>/SKILL.md, parses YAML frontmatter, writes skills.json,
- * and updates the catalog table inside README.md.
+ * Scans skills/<slug>/SKILL.md, parses YAML frontmatter, writes skills.json
+ * (with flat list + category tree), and updates the catalog inside README.md.
  */
 
 import fs from "node:fs";
@@ -16,6 +16,22 @@ const README_PATH = path.resolve("README.md");
 
 const START_MARKER = "<!-- SKILLS_CATALOG:START -->";
 const END_MARKER = "<!-- SKILLS_CATALOG:END -->";
+
+const CATEGORY_ORDER = [
+  "Design",
+  "Product",
+  "Engineering",
+  "Content & Creator",
+  "General",
+];
+
+const CATEGORY_ICONS = {
+  Design: "🎨",
+  Product: "🧠",
+  Engineering: "⚡",
+  "Content & Creator": "🎬",
+  General: "✨",
+};
 
 function parseFrontmatter(markdown) {
   const match = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/);
@@ -87,6 +103,8 @@ function loadSkills() {
       slug,
       name: fm.name || slug,
       description: fm.description || "",
+      category: fm.category || "General",
+      subcategory: fm.subcategory || "Other",
       origin: fm.origin || "original",
       upstream: fm.upstream || null,
       license: fm.license || null,
@@ -98,7 +116,6 @@ function loadSkills() {
     });
   }
 
-  // Sort: original first, then curated, then alphabetically by name
   skills.sort((a, b) => {
     if (a.origin !== b.origin) {
       return a.origin === "original" ? -1 : 1;
@@ -109,29 +126,101 @@ function loadSkills() {
   return skills;
 }
 
-function renderCatalogMarkdown(skills) {
+function buildCategoryTree(skills) {
+  const catMap = new Map();
+
+  for (const skill of skills) {
+    if (!catMap.has(skill.category)) {
+      catMap.set(skill.category, new Map());
+    }
+    const subMap = catMap.get(skill.category);
+    if (!subMap.has(skill.subcategory)) {
+      subMap.set(skill.subcategory, []);
+    }
+    subMap.get(skill.subcategory).push(skill);
+  }
+
+  const sortedCategories = [...catMap.keys()].sort((a, b) => {
+    const ia = CATEGORY_ORDER.indexOf(a);
+    const ib = CATEGORY_ORDER.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b);
+  });
+
+  return sortedCategories.map((category) => {
+    const subMap = catMap.get(category);
+    const subcategories = [...subMap.keys()]
+      .sort((a, b) => a.localeCompare(b))
+      .map((subcategory) => ({
+        name: subcategory,
+        skills: subMap.get(subcategory),
+      }));
+
+    return {
+      name: category,
+      icon: CATEGORY_ICONS[category] || "📁",
+      subcategories,
+    };
+  });
+}
+
+function renderCatalogMarkdown(skills, tree) {
   if (skills.length === 0) {
     return "_No skills added yet._";
   }
 
-  const rows = skills.map((s) => {
-    const link = `[**${s.name}**](${s.path})`;
-    const originBadge =
-      s.origin === "original"
-        ? "Original"
-        : s.upstream
-          ? `[Curated](${s.upstream})`
-          : "Curated";
-    const tags = s.tags.map((t) => `\`${t}\``).join(" ");
-    const desc = s.description.replace(/\|/g, "\\|");
-    return `| ${link} | ${originBadge} | ${desc} | ${tags} |`;
-  });
+  const sections = [];
 
-  return [
-    "| Skill | Origin | Description | Tags |",
-    "| :--- | :--- | :--- | :--- |",
-    ...rows,
-  ].join("\n");
+  // 1. Visual Category Tree
+  const treeLines = ["```text", "saratonin-skills"];
+  tree.forEach((cat, catIdx) => {
+    const isLastCat = catIdx === tree.length - 1;
+    const catPrefix = isLastCat ? "└── " : "├── ";
+    const childIndent = isLastCat ? "    " : "│   ";
+    treeLines.push(`${catPrefix}${cat.icon} ${cat.name}`);
+
+    cat.subcategories.forEach((sub, subIdx) => {
+      const isLastSub = subIdx === cat.subcategories.length - 1;
+      const subPrefix = isLastSub ? "└── " : "├── ";
+      const slugs = sub.skills.map((s) => s.slug).join(", ");
+      treeLines.push(`${childIndent}${subPrefix}${sub.name}  →  ${slugs}`);
+    });
+  });
+  treeLines.push("```");
+  sections.push(treeLines.join("\n"));
+
+  // 2. Detailed tables grouped by category
+  for (const cat of tree) {
+    sections.push(`### ${cat.icon} ${cat.name}`);
+
+    const rows = [];
+    for (const sub of cat.subcategories) {
+      for (const s of sub.skills) {
+        const link = `[**${s.name}**](${s.path})`;
+        const originBadge =
+          s.origin === "original"
+            ? "Original"
+            : s.upstream
+              ? `[Curated](${s.upstream})`
+              : "Curated";
+        const note = (s.why_i_use_it || s.description).replace(/\|/g, "\\|");
+        const tags = s.tags.map((t) => `\`${t}\``).join(" ");
+        rows.push(`| ${link} | ${sub.name} | ${originBadge} | ${note} | ${tags} |`);
+      }
+    }
+
+    sections.push(
+      [
+        "| Skill | Focus | Origin | Why It's In The Stack | Tags |",
+        "| :--- | :--- | :--- | :--- | :--- |",
+        ...rows,
+      ].join("\n")
+    );
+  }
+
+  return sections.join("\n\n");
 }
 
 function updateReadme(catalogMarkdown) {
@@ -152,13 +241,25 @@ function updateReadme(catalogMarkdown) {
 }
 
 const skills = loadSkills();
+const tree = buildCategoryTree(skills);
+
 const catalog = {
   repo: REPO,
   count: skills.length,
+  categories: tree.map((cat) => ({
+    name: cat.name,
+    icon: cat.icon,
+    subcategories: cat.subcategories.map((sub) => ({
+      name: sub.name,
+      skills: sub.skills.map((s) => s.slug),
+    })),
+  })),
   skills,
 };
 
 fs.writeFileSync(CATALOG_PATH, `${JSON.stringify(catalog, null, 2)}\n`, "utf8");
-updateReadme(renderCatalogMarkdown(skills));
+updateReadme(renderCatalogMarkdown(skills, tree));
 
-console.log(`Generated skills.json and updated README.md with ${skills.length} skill(s).`);
+console.log(
+  `Generated skills.json and updated README.md with ${skills.length} skill(s) across ${tree.length} category(ies).`
+);

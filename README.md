@@ -1,57 +1,70 @@
-# Saratonin's Skills Library
+# ✨ Saratonin Skills — The Vibe Builder Stack
 
-A personal, Agent Skills–compliant library of AI agent skills — mixing original workflows I build and curated skills I rely on every day.
+> **Battle-tested AI agent skills for vibe builders who ship products that actually work, look great, and are fun to build.**
 
-Every skill lives in `skills/<slug>/SKILL.md` with YAML frontmatter as the single source of truth. Pushing to `main` automatically regenerates [`skills.json`](./skills.json) and updates the catalog below.
+Most vibe-coded apps look like generic AI slop and break the moment someone clicks around. This is my living library of **original** and **curated** Agent Skills — organized by craft so your AI coding agent builds with real taste, clean structure, and zero fluff.
 
-## Install
+## Quick Install
 
-Install skills directly with the Skills CLI:
+Install the full stack with the Skills CLI:
 
 ```bash
 npx skills add saratonin-git/saratonin-skills
 ```
 
-Or install a specific skill:
+Or grab a single skill:
 
 ```bash
 npx skills add saratonin-git/saratonin-skills --skill shadcn-ui
 ```
 
-## Skills Catalog
+## The Stack
 
 <!-- SKILLS_CATALOG:START -->
 
-| Skill | Origin | Description | Tags |
-| :--- | :--- | :--- | :--- |
-| [**shadcn-ui**](skills/shadcn-ui/SKILL.md) | [Curated](https://ui.shadcn.com) | Manages shadcn/ui components and design systems — adding, searching, fixing, styling, and composing UI with semantic tokens and CLI tooling. | `design-system` `react` `tailwind` `ui` |
+```text
+saratonin-skills
+└── 🎨 Design
+    └── Frontend & UI  →  shadcn-ui
+```
+
+### 🎨 Design
+
+| Skill | Focus | Origin | Why It's In The Stack | Tags |
+| :--- | :--- | :--- | :--- | :--- |
+| [**shadcn-ui**](skills/shadcn-ui/SKILL.md) | Frontend & UI | [Curated](https://ui.shadcn.com) | Stops AI agents from hand-rolling custom divs and hardcoded hex colors — enforces semantic tokens and accessible Radix/shadcn composition. | `design-system` `react` `tailwind` `ui` |
 
 <!-- SKILLS_CATALOG:END -->
 
 ## Adding a Skill
 
-1. Create `skills/<skill-slug>/SKILL.md` (plus an optional `resources/` folder for scripts or references).
-2. Add frontmatter at the top:
+Every skill lives in a flat `skills/<skill-slug>/SKILL.md` folder so agent auto-discovery and `npx skills add` work out of the box. Categories are driven purely by frontmatter:
 
 ```yaml
 ---
 name: my-skill
 description: Short summary of what this skill does and when to use it.
+category: Design # Design | Product | Engineering | Content & Creator
+subcategory: Frontend & UI
 origin: original # or "curated"
 upstream: https://... # optional, for curated skills
 license: MIT # optional
 tags: [tag-one, tag-two]
-why_i_use_it: One-liner on why this skill earned a spot in the library.
+why_i_use_it: One-liner on why this skill earned a spot in the stack.
 added: 2027-01-01
 ---
 ```
 
-3. Commit and push to `main` — the GitHub Action automatically rebuilds `skills.json` and this README table.
+Push to `main` and GitHub Actions automatically rebuilds the category tree, catalog tables, and [`skills.json`](./skills.json).
 
-## Using as a Website API
+## Website / API Endpoint
 
-Fetch the live catalog directly from GitHub Raw:
+Fetch the live catalog (including the category tree) directly from GitHub Raw:
 
 ```
 https://raw.githubusercontent.com/saratonin-git/saratonin-skills/main/skills.json
 ```
+
+---
+
+⭐ **Star this repo** if it helped you ship something cooler than generic AI slop.

@@ -1,11 +1,13 @@
 ---
 name: shadcn-ui
 description: Manages shadcn/ui components and design systems — adding, searching, fixing, styling, and composing UI with semantic tokens and CLI tooling.
+category: Design
+subcategory: Frontend & UI
 origin: curated
 upstream: https://ui.shadcn.com
 license: MIT
 tags: [design-system, react, tailwind, ui]
-why_i_use_it: Keeps AI agents from hand-rolling custom divs and hardcoded hex colors — enforces semantic tokens and accessible Radix/shadcn composition.
+why_i_use_it: Stops AI agents from hand-rolling custom divs and hardcoded hex colors — enforces semantic tokens and accessible Radix/shadcn composition.
 added: 2027-01-01
 ---
 
