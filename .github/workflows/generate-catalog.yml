@@ -1,39 +1,138 @@
 name: Generate Skills Catalog
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:
       - "skills/**"
       - "scripts/generate-catalog.mjs"
+      - "README.md"
+      - "skills.json"
+      - ".github/workflows/generate-catalog.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  catalog:
+  check:
+    name: Check catalog and CLI discovery
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
         with:
           node-version: "22"
-
-      - name: Generate skills.json and update README.md
-        run: node scripts/generate-catalog.mjs
-
-      - name: Commit updated catalog
+          package-manager-cache: false
+      - name: Generate twice and check repeatability
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet skills.json README.md; then
-            git add skills.json README.md
+          node scripts/generate-catalog.mjs
+          cp README.md skills.json "$RUNNER_TEMP/"
+          node scripts/generate-catalog.mjs
+          cmp "$RUNNER_TEMP/README.md" README.md
+          cmp "$RUNNER_TEMP/skills.json" skills.json
+      - name: Check standard YAML, category assignments, licenses and local links
+        run: |
+          ruby -ryaml -rjson - <<'RUBY'
+          tracked = `git ls-files -z`.split("\0")
+          tracked.each do |file|
+            abort "Unexpected symlink: #{file}" if File.symlink?(file)
+            abort "U+2014 in #{file}" if File.binread(file).include?("\u2014".b)
+          end
+          feed = JSON.parse(File.read('skills.json'))
+          skills = feed.fetch('skills')
+          paths = tracked.select { |p| p.end_with?('/SKILL.md') }.sort
+          abort 'Skill files and index differ' unless paths == skills.map { |s| s.fetch('path') }.sort && paths.size == feed.fetch('count')
+          tree = feed.fetch('categories').flat_map do |cat|
+            cat.fetch('subcategories').flat_map do |sub|
+              sub.fetch('skills').map { |slug| [slug, cat.fetch('name'), sub.fetch('name')] }
+            end
+          end
+          abort 'Incorrect or duplicate category entry' unless tree.sort == skills.map { |s| s.values_at('slug', 'category', 'subcategory') }.sort
+          readme = File.read('README.md')
+          catalog = readme.split('<!-- SKILLS_CATALOG:START -->').fetch(1).split('<!-- SKILLS_CATALOG:END -->').first
+          skills.each do |s|
+            path = s.fetch('path')
+            fm = YAML.safe_load(File.read(path).split(/^---\r?$/, 3).fetch(1))
+            m = fm.fetch('metadata')
+            abort "Expected string metadata: #{path}" unless m.is_a?(Hash) && m.all? { |k,v| k.is_a?(String) && v.is_a?(String) }
+            abort "Wrong folder: #{path}" unless path == "skills/#{fm.fetch('name')}/SKILL.md" && fm['name'] == s.fetch('slug')
+            abort "Wrong README entry: #{path}" unless catalog.scan("](#{path})").size == 1
+            %w[name description license].each { |k| abort "#{path}: #{k}" unless fm.fetch(k) == s.fetch(k) }
+            %w[category subcategory origin why_i_use_it added example skip_when evidence review_url upstream_version].each do |key|
+              abort "#{path}: #{key}" unless m[key] == s.fetch(key)
+            end
+            abort "#{path}: tags" unless m.fetch('tags').split(',').map(&:strip) == s.fetch('tags')
+            next unless m['origin'] == 'curated'
+            version = m.fetch('upstream_version')
+            source = m.fetch('upstream').sub('/blob/main/', "/blob/#{version}/")
+            abort "Missing pinned source: #{path}" unless source == s.fetch('upstream') && catalog.include?("](#{source})")
+            licenses = %w[LICENSE LICENSE.md LICENSE.txt].map { |name| File.join(File.dirname(path), name) }
+            abort "Missing license: #{path}" unless licenses.any? { |p| tracked.include?(p) && File.file?(p) && !File.read(p).strip.empty? }
+          end
+          (paths + ['README.md']).each do |path|
+            File.read(path).scan(/\]\(([^)\s]+)\)/).flatten.each do |link|
+              next if link.start_with?('https://', 'http://', '#', 'mailto:')
+              target = File.absolute_path(link.split('#').first, File.dirname(path))
+              abort "Broken link in #{path}: #{link}" unless target.start_with?(Dir.pwd + '/') && File.exist?(target)
+            end
+          end
+          puts "Verified #{skills.size} skills in #{feed['categories'].size} categories."
+          RUBY
+      - name: Compare Skills CLI discovery with the catalog without installing skills
+        shell: bash
+        env:
+          NO_COLOR: "1"
+          DISABLE_TELEMETRY: "1"
+          COLUMNS: "4096"
+        run: |
+          npx --yes skills@1.13.1 add ./ --list --no-config 2>&1 | tee "$RUNNER_TEMP/discovery.txt"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { stripVTControlCharacters } from 'node:util';
+          // v1.13.1 disallows --json with --list. Match whole label lines only.
+          const output = stripVTControlCharacters(readFileSync(`${process.env.RUNNER_TEMP}/discovery.txt`, 'utf8'));
+          const listing = output.split('Available Skills')[1];
+          assert(listing, 'Missing CLI listing');
+          const names = listing.split(/\r?\n/).flatMap(line => {
+            const label = line.match(/^[\s│┃|]*([a-z0-9]+(?:-[a-z0-9]+)*)\s*$/);
+            return label ? [label[1]] : [];
+          });
+          const expected = JSON.parse(readFileSync('skills.json', 'utf8')).skills.map(s => s.slug);
+          assert.deepEqual(names.sort(), expected.sort());
+          console.log(`Discovered ${names.length} skills: ${names.join(', ')}`);
+          JS
+      - name: Report uncommitted catalog changes on pull requests
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code HEAD -- README.md skills.json
+
+  sync:
+    name: Sync trusted main branch
+    needs: check
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Commit only changed catalog outputs
+        run: |
+          node scripts/generate-catalog.mjs
+          git add -- README.md skills.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
             git commit -m "chore: update skills catalog"
-            git push
-          else
-            echo "Catalog is already up to date."
+            git push origin HEAD:main
           fi

@@ -1,6 +1,6 @@
 {
   "repo": "saratonin-git/saratonin-skills",
-  "count": 1,
+  "count": 8,
   "categories": [
     {
       "name": "Design",
@@ -12,19 +12,156 @@
           "skills": [
             "shadcn-ui"
           ]
+        },
+        {
+          "name": "Visual direction",
+          "skills": [
+            "frontend-design"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Product",
+      "subtitle": "What to build & why",
+      "icon": "🧠",
+      "subcategories": [
+        {
+          "name": "Idea discovery",
+          "skills": [
+            "grilling"
+          ]
+        },
+        {
+          "name": "Product bets",
+          "skills": [
+            "strategy-red-team"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Engineering",
+      "subtitle": "How it works & ships",
+      "icon": "⚡",
+      "subcategories": [
+        {
+          "name": "Debugging",
+          "skills": [
+            "systematic-debugging"
+          ]
+        },
+        {
+          "name": "Release checks",
+          "skills": [
+            "verification-before-completion"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Content & Creator",
+      "subtitle": "How you share it",
+      "icon": "🎬",
+      "subcategories": [
+        {
+          "name": "Building in public",
+          "skills": [
+            "ship-post"
+          ]
+        },
+        {
+          "name": "Editing",
+          "skills": [
+            "copy-editing"
+          ]
         }
       ]
     }
   ],
   "skills": [
     {
+      "slug": "copy-editing",
+      "name": "copy-editing",
+      "description": "Use to tighten existing copy while keeping the author's voice. Respect the requested edit size, replace vague promises with concrete facts and flag claims missing proof.",
+      "category": "Content & Creator",
+      "subcategory": "Editing",
+      "origin": "curated",
+      "upstream": "https://github.com/coreyhaines31/marketingskills/blob/47035bbd89c1b472dc54c011189d234d68e9c234/skills/copy-editing/SKILL.md",
+      "upstream_version": "47035bbd89c1b472dc54c011189d234d68e9c234",
+      "license": "MIT",
+      "tags": [
+        "editing",
+        "voice",
+        "product-copy"
+      ],
+      "why_i_use_it": "The draft makes sense but it sounds like every other launch.",
+      "added": "2027-01-01",
+      "example": "Tighten just the opening of my waitlist announcement. Keep the joke.",
+      "skip_when": "There is no draft yet or the job is to decide what to announce.",
+      "evidence": "Editing comparison",
+      "review_url": "https://agentcookbooks.com/blog/copy-editing-vs-humanizer/",
+      "path": "skills/copy-editing/SKILL.md",
+      "raw_url": "https://raw.githubusercontent.com/saratonin-git/saratonin-skills/main/skills/copy-editing/SKILL.md"
+    },
+    {
+      "slug": "frontend-design",
+      "name": "frontend-design",
+      "description": "Use when designing a new interface or rethinking a generic screen. Choose a visual direction grounded in the product, then check the result at mobile and desktop sizes.",
+      "category": "Design",
+      "subcategory": "Visual direction",
+      "origin": "curated",
+      "upstream": "https://github.com/anthropics/skills/blob/719bc4d770751e89b8937629f83a2f87bcdef070/skills/frontend-design/SKILL.md",
+      "upstream_version": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "license": "Apache-2.0",
+      "tags": [
+        "art-direction",
+        "typography",
+        "layout",
+        "ui"
+      ],
+      "why_i_use_it": "You could swap in a competitor's logo and nobody would notice.",
+      "added": "2027-01-01",
+      "example": "Rethink this booking page around the next available slot.",
+      "skip_when": "The layout is settled and only a component needs fixing.",
+      "evidence": "Combined design workflow",
+      "review_url": "https://www.mejba.me/blog/claude-code-ui-designer",
+      "path": "skills/frontend-design/SKILL.md",
+      "raw_url": "https://raw.githubusercontent.com/saratonin-git/saratonin-skills/main/skills/frontend-design/SKILL.md"
+    },
+    {
+      "slug": "grilling",
+      "name": "grilling",
+      "description": "Use only when the user explicitly asks for an interview or to be grilled on a product idea. Ask bounded rounds of questions and return a decision brief before implementation.",
+      "category": "Product",
+      "subcategory": "Idea discovery",
+      "origin": "curated",
+      "upstream": "https://github.com/mattpocock/skills/blob/558baad362af1352fb24c7998d758ba15ed8d581/skills/productivity/grilling/SKILL.md",
+      "upstream_version": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "license": "MIT",
+      "tags": [
+        "discovery",
+        "scope",
+        "decisions"
+      ],
+      "why_i_use_it": "The idea sounds good but two people could build different things from it.",
+      "added": "2027-01-01",
+      "example": "Grill me on who needs a booking waitlist and what v1 should leave out.",
+      "skip_when": "You want a direct answer or have already agreed on scope.",
+      "evidence": "Earlier Grill Me workflow",
+      "review_url": "https://dev.to/trapajim/the-agent-skills-i-use-for-development-5gi5",
+      "path": "skills/grilling/SKILL.md",
+      "raw_url": "https://raw.githubusercontent.com/saratonin-git/saratonin-skills/main/skills/grilling/SKILL.md"
+    },
+    {
       "slug": "shadcn-ui",
       "name": "shadcn-ui",
-      "description": "Manages shadcn/ui components and design systems: adding, searching, fixing, styling, and composing UI with semantic tokens and CLI tooling.",
+      "description": "Use when building or fixing shadcn/ui components: search the registry, compose existing primitives and apply semantic tokens in a React project.",
       "category": "Design",
       "subcategory": "Frontend & UI",
       "origin": "curated",
-      "upstream": "https://ui.shadcn.com",
+      "upstream": "https://github.com/shadcn-ui/ui/blob/8e277dbcc3cb2753c3f0354455338f68443e63f8/skills/shadcn/SKILL.md",
+      "upstream_version": "8e277dbcc3cb2753c3f0354455338f68443e63f8",
       "license": "MIT",
       "tags": [
         "design-system",
@@ -32,10 +169,110 @@
         "tailwind",
         "ui"
       ],
-      "why_i_use_it": "Stops AI agents from hand-rolling custom divs and hardcoded hex colors. Enforces semantic tokens and accessible Radix/shadcn composition.",
+      "why_i_use_it": "The new screen should look like it belongs in the existing app.",
       "added": "2027-01-01",
+      "example": "Build a keyboard-friendly invite dialog using our existing components.",
+      "skip_when": "The project uses a different component library.",
+      "evidence": "CLI docs",
+      "review_url": "https://ui.shadcn.com/docs/cli",
       "path": "skills/shadcn-ui/SKILL.md",
       "raw_url": "https://raw.githubusercontent.com/saratonin-git/saratonin-skills/main/skills/shadcn-ui/SKILL.md"
+    },
+    {
+      "slug": "ship-post",
+      "name": "ship-post",
+      "description": "Use to draft a build-in-public update from a real release, PR or commit. Verify availability, ask what changed for users and write one accurate story. Never publish or schedule.",
+      "category": "Content & Creator",
+      "subcategory": "Building in public",
+      "origin": "curated",
+      "upstream": "https://github.com/coreyhaines31/marketingskills/blob/47035bbd89c1b472dc54c011189d234d68e9c234/skills/social/references/ship-post.md",
+      "upstream_version": "47035bbd89c1b472dc54c011189d234d68e9c234",
+      "license": "MIT",
+      "tags": [
+        "build-in-public",
+        "releases",
+        "social"
+      ],
+      "why_i_use_it": "You shipped something useful and have a commit log instead of a story.",
+      "added": "2027-01-01",
+      "example": "Turn this release into a post about one thing a customer can do now.",
+      "skip_when": "There is no public change or approved lesson worth sharing.",
+      "evidence": "Editorial pick",
+      "review_url": null,
+      "path": "skills/ship-post/SKILL.md",
+      "raw_url": "https://raw.githubusercontent.com/saratonin-git/saratonin-skills/main/skills/ship-post/SKILL.md"
+    },
+    {
+      "slug": "strategy-red-team",
+      "name": "strategy-red-team",
+      "description": "Use to challenge a product bet, roadmap or PRD. Rank the assumptions that could change the decision and propose the cheapest credible test for each.",
+      "category": "Product",
+      "subcategory": "Product bets",
+      "origin": "curated",
+      "upstream": "https://github.com/phuryn/pm-skills/blob/9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef/pm-execution/skills/strategy-red-team/SKILL.md",
+      "upstream_version": "9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef",
+      "license": "MIT",
+      "tags": [
+        "product",
+        "assumptions",
+        "experiments"
+      ],
+      "why_i_use_it": "One wrong assumption could waste the next sprint.",
+      "added": "2027-01-01",
+      "example": "What would make our waitlist a bad bet? Give me a test we can run this week.",
+      "skip_when": "There is no product decision yet. Clarify the idea first.",
+      "evidence": "PRD command review",
+      "review_url": "https://falkster.com/blog/pm-skills-2-funeral-blueprint",
+      "path": "skills/strategy-red-team/SKILL.md",
+      "raw_url": "https://raw.githubusercontent.com/saratonin-git/saratonin-skills/main/skills/strategy-red-team/SKILL.md"
+    },
+    {
+      "slug": "systematic-debugging",
+      "name": "systematic-debugging",
+      "description": "Use when an app behaves unexpectedly or a test fails. Reproduce the symptom, isolate the first wrong result and test one explanation before changing the code.",
+      "category": "Engineering",
+      "subcategory": "Debugging",
+      "origin": "curated",
+      "upstream": "https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/systematic-debugging/SKILL.md",
+      "upstream_version": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "license": "MIT",
+      "tags": [
+        "debugging",
+        "regression-tests",
+        "reliability"
+      ],
+      "why_i_use_it": "A bug keeps coming back after a quick fix.",
+      "added": "2027-01-01",
+      "example": "Find out why a cancelled slot still looks booked. Reproduce it first.",
+      "skip_when": "The behavior is intentional and the user is asking for a new feature.",
+      "evidence": "Worked debugging example",
+      "review_url": "https://federicocalo.dev/en/blog/debugging-skill-scientific-method-and-checkpoint-pattern-in-claude-code",
+      "path": "skills/systematic-debugging/SKILL.md",
+      "raw_url": "https://raw.githubusercontent.com/saratonin-git/saratonin-skills/main/skills/systematic-debugging/SKILL.md"
+    },
+    {
+      "slug": "verification-before-completion",
+      "name": "verification-before-completion",
+      "description": "Use before reporting a fix, passing tests or release readiness. Match each claim to fresh evidence from the current revision and name anything still unverified.",
+      "category": "Engineering",
+      "subcategory": "Release checks",
+      "origin": "curated",
+      "upstream": "https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/verification-before-completion/SKILL.md",
+      "upstream_version": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "license": "MIT",
+      "tags": [
+        "verification",
+        "testing",
+        "handoff"
+      ],
+      "why_i_use_it": "The agent says it works but the only green check is lint.",
+      "added": "2027-01-01",
+      "example": "Verify the booking fix and tell me exactly what you could not test.",
+      "skip_when": "You are brainstorming and nobody is claiming the change works.",
+      "evidence": "Practitioner account",
+      "review_url": "https://adventuresinclaude.ai/posts/two-thousand-tokens-of-discipline/",
+      "path": "skills/verification-before-completion/SKILL.md",
+      "raw_url": "https://raw.githubusercontent.com/saratonin-git/saratonin-skills/main/skills/verification-before-completion/SKILL.md"
     }
   ]
 }

@@ -1,292 +1,149 @@
 #!/usr/bin/env node
-/**
- * Zero-dependency catalog generator for saratonin-skills.
- * Scans skills/<slug>/SKILL.md, parses YAML frontmatter, writes skills.json
- * (with flat list + category tree), and updates the catalog inside README.md.
- */
-
+// Run from the repository root. No network requests or package dependencies.
 import fs from "node:fs";
-import path from "node:path";
+import assert from "node:assert/strict";
 
 const REPO = "saratonin-git/saratonin-skills";
-const BRANCH = "main";
-const SKILLS_DIR = path.resolve("skills");
-const CATALOG_PATH = path.resolve("skills.json");
-const README_PATH = path.resolve("README.md");
+const START = "<!-- SKILLS_CATALOG:START -->";
+const END = "<!-- SKILLS_CATALOG:END -->";
+const categories = new Map([
+  ["Design", ["🎨", "How it looks & feels"]],
+  ["Product", ["🧠", "What to build & why"]],
+  ["Engineering", ["⚡", "How it works & ships"]],
+  ["Content & Creator", ["🎬", "How you share it"]],
+  ["General", ["✨", "Everyday builder boosters"]],
+]);
 
-const START_MARKER = "<!-- SKILLS_CATALOG:START -->";
-const END_MARKER = "<!-- SKILLS_CATALOG:END -->";
-
-const CATEGORY_META = {
-  Design: {
-    icon: "🎨",
-    subtitle: "How it looks & feels",
-    order: 1,
-  },
-  Product: {
-    icon: "🧠",
-    subtitle: "What to build & why",
-    order: 2,
-  },
-  Engineering: {
-    icon: "⚡",
-    subtitle: "How it works & ships",
-    order: 3,
-  },
-  "Content & Creator": {
-    icon: "🎬",
-    subtitle: "How you share it",
-    order: 4,
-  },
-  General: {
-    icon: "✨",
-    subtitle: "Everyday builder boosters",
-    order: 5,
-  },
-};
-
-function getCategoryMeta(category) {
-  return (
-    CATEGORY_META[category] || {
-      icon: "📁",
-      subtitle: null,
-      order: 99,
-    }
-  );
-}
-
-function formatCategoryLabel(cat) {
-  return cat.subtitle ? `${cat.name} (${cat.subtitle})` : cat.name;
-}
-
-function parseFrontmatter(markdown) {
-  const match = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!match) return {};
-
-  const data = {};
-  const lines = match[1].split(/\r?\n/);
-  let currentArrayKey = null;
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith("#")) continue;
-
-    if (currentArrayKey && line.startsWith("- ")) {
-      data[currentArrayKey].push(stripQuotes(line.slice(2).trim()));
+// A deliberately small YAML subset: one JSON string per line, no implicit types.
+// A second parser in CI checks that standard YAML readers see the same values.
+function parseFrontmatter(text) {
+  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+  assert(match && match[2].trim(), "Expected frontmatter and an instruction body");
+  const fm = Object.create(null);
+  let nested = false;
+  for (const line of match[1].split(/\r?\n/)) {
+    if (/^\s*(?:#.*)?$/.test(line)) continue;
+    if (line === "metadata:") {
+      assert(!nested, "Duplicate metadata");
+      fm.metadata = Object.create(null);
+      nested = true;
       continue;
     }
-
-    currentArrayKey = null;
-    const colonIdx = line.indexOf(":");
-    if (colonIdx === -1) continue;
-
-    const key = line.slice(0, colonIdx).trim();
-    const rawVal = line.slice(colonIdx + 1).trim();
-
-    if (rawVal === "") {
-      data[key] = [];
-      currentArrayKey = key;
-    } else if (rawVal.startsWith("[") && rawVal.endsWith("]")) {
-      data[key] = rawVal
-        .slice(1, -1)
-        .split(",")
-        .map((item) => stripQuotes(item.trim()))
-        .filter(Boolean);
-    } else {
-      data[key] = stripQuotes(rawVal);
-    }
+    const field = line.match(/^( *)([a-z][a-z0-9_-]*): (".*")$/);
+    assert(field && field[1].length === (nested ? 2 : 0), `Invalid field or indentation: ${line}`);
+    const [, , key, value] = field;
+    const target = nested ? fm.metadata : fm;
+    if (!nested) assert(["name", "description", "license", "compatibility", "allowed-tools"].includes(key), `Put ${key} under metadata`);
+    assert(!Object.hasOwn(target, key), `Duplicate field: ${key}`);
+    const parsed = JSON.parse(value);
+    assert(typeof parsed === "string" && parsed.trim() && !/[\u0000-\u001f\u2014]/u.test(parsed), `Invalid string: ${key}`);
+    target[key] = parsed;
   }
-
-  return data;
+  assert(nested, "Missing metadata");
+  return fm;
 }
 
-function stripQuotes(val) {
-  if (
-    (val.startsWith('"') && val.endsWith('"')) ||
-    (val.startsWith("'") && val.endsWith("'"))
-  ) {
-    return val.slice(1, -1);
+function loadSkill(slug) {
+  const path = `skills/${slug}/SKILL.md`;
+  const { name, description, license, metadata: m } = parseFrontmatter(fs.readFileSync(path, "utf8"));
+  assert(name === slug && name.length <= 64 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(name), "Invalid name or folder mismatch");
+  assert(description && [...description].length <= 1024 && license, "Check description and license");
+  for (const key of ["category", "subcategory", "origin", "tags", "why_i_use_it", "added", "example", "skip_when", "evidence"]) {
+    assert(m[key], `Missing metadata.${key}`);
   }
-  return val;
+  assert(categories.has(m.category), `Unknown category: ${m.category}`);
+  assert(["curated", "original"].includes(m.origin), "Invalid origin");
+  assert(/^\d{4}-\d{2}-\d{2}$/.test(m.added) && new Date(m.added).toISOString().startsWith(m.added), "Invalid date");
+  const tags = m.tags.split(",").map(tag => tag.trim());
+  assert(tags.every(t => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(t)) && new Set(tags).size === tags.length, "Expected unique, lowercase tags");
+  let upstream = null;
+  if (m.origin === "curated") {
+    assert(/^[0-9a-f]{40}$/.test(m.upstream_version), "Expected a full upstream commit");
+    assert(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/blob\/main\/[\w./-]+$/.test(m.upstream) && !m.upstream.includes(".."), "Expected a GitHub blob/main file");
+    upstream = m.upstream.replace("/blob/main/", `/blob/${m.upstream_version}/`);
+    assert(fs.readdirSync(`skills/${slug}`).some(f => /^LICENSE(?:\.md|\.txt)?$/.test(f)), "Missing license notice");
+  } else {
+    assert(!m.upstream && !m.upstream_version, "Use curated for adaptations");
+  }
+  if (m.review_url) assert(/^https:\/\/[^\s|<>()[\]]+$/.test(m.review_url) && new URL(m.review_url).hostname, "Invalid review URL");
+  return {
+    slug, name, description, category: m.category, subcategory: m.subcategory,
+    origin: m.origin, upstream, upstream_version: m.upstream_version ?? null, license, tags,
+    why_i_use_it: m.why_i_use_it, added: m.added, example: m.example, skip_when: m.skip_when,
+    evidence: m.evidence, review_url: m.review_url ?? null, path,
+    raw_url: `https://raw.githubusercontent.com/${REPO}/main/${path}`,
+  };
 }
 
 function loadSkills() {
-  if (!fs.existsSync(SKILLS_DIR)) return [];
-
-  const entries = fs.readdirSync(SKILLS_DIR, { withFileTypes: true });
   const skills = [];
-
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const slug = entry.name;
-    const skillFile = path.join(SKILLS_DIR, slug, "SKILL.md");
-    if (!fs.existsSync(skillFile)) continue;
-
-    const content = fs.readFileSync(skillFile, "utf8");
-    const fm = parseFrontmatter(content);
-
-    skills.push({
-      slug,
-      name: fm.name || slug,
-      description: fm.description || "",
-      category: fm.category || "General",
-      subcategory: fm.subcategory || "Other",
-      origin: fm.origin || "original",
-      upstream: fm.upstream || null,
-      license: fm.license || null,
-      tags: Array.isArray(fm.tags) ? fm.tags : [],
-      why_i_use_it: fm.why_i_use_it || null,
-      added: fm.added || null,
-      path: `skills/${slug}/SKILL.md`,
-      raw_url: `https://raw.githubusercontent.com/${REPO}/${BRANCH}/skills/${slug}/SKILL.md`,
-    });
-  }
-
-  skills.sort((a, b) => {
-    if (a.origin !== b.origin) {
-      return a.origin === "original" ? -1 : 1;
+  for (const dir of fs.readdirSync("skills", { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    try {
+      skills.push(loadSkill(dir.name));
+    } catch (error) {
+      throw new Error(`skills/${dir.name}/SKILL.md: ${error.message}`, { cause: error });
     }
-    return a.name.localeCompare(b.name);
-  });
-
-  return skills;
+  }
+  return skills.sort((a, b) => a.origin === b.origin ? a.slug.localeCompare(b.slug, "en") : a.origin === "original" ? -1 : 1);
 }
 
 function buildCategoryTree(skills) {
-  const catMap = new Map();
-
-  for (const skill of skills) {
-    if (!catMap.has(skill.category)) {
-      catMap.set(skill.category, new Map());
+  const tree = [];
+  for (const [name, [icon, subtitle]] of categories) {
+    const groups = new Map();
+    for (const skill of skills) {
+      if (skill.category !== name) continue;
+      if (!groups.has(skill.subcategory)) groups.set(skill.subcategory, []);
+      groups.get(skill.subcategory).push(skill.slug);
     }
-    const subMap = catMap.get(skill.category);
-    if (!subMap.has(skill.subcategory)) {
-      subMap.set(skill.subcategory, []);
-    }
-    subMap.get(skill.subcategory).push(skill);
+    if (!groups.size) continue;
+    const subcategories = [...groups.keys()].sort().map(key => ({ name: key, skills: groups.get(key) }));
+    tree.push({ name, subtitle, icon, subcategories });
   }
-
-  const sortedCategories = [...catMap.keys()].sort((a, b) => {
-    const ma = getCategoryMeta(a);
-    const mb = getCategoryMeta(b);
-    if (ma.order !== mb.order) return ma.order - mb.order;
-    return a.localeCompare(b);
-  });
-
-  return sortedCategories.map((category) => {
-    const meta = getCategoryMeta(category);
-    const subMap = catMap.get(category);
-    const subcategories = [...subMap.keys()]
-      .sort((a, b) => a.localeCompare(b))
-      .map((subcategory) => ({
-        name: subcategory,
-        skills: subMap.get(subcategory),
-      }));
-
-    return {
-      name: category,
-      subtitle: meta.subtitle,
-      icon: meta.icon,
-      subcategories,
-    };
-  });
+  return tree;
 }
 
+const label = c => `${c.icon} ${c.name} (${c.subtitle})`;
+const cell = text => text.replaceAll("|", "\\|");
 function renderCatalogMarkdown(skills, tree) {
-  if (skills.length === 0) {
-    return "_No skills added yet._";
-  }
-
-  const sections = [];
-
-  // 1. Visual Category Tree
-  const treeLines = ["```text", "saratonin-skills"];
-  tree.forEach((cat, catIdx) => {
-    const isLastCat = catIdx === tree.length - 1;
-    const catPrefix = isLastCat ? "└── " : "├── ";
-    const childIndent = isLastCat ? "    " : "│   ";
-    treeLines.push(`${catPrefix}${cat.icon} ${formatCategoryLabel(cat)}`);
-
-    cat.subcategories.forEach((sub, subIdx) => {
-      const isLastSub = subIdx === cat.subcategories.length - 1;
-      const subPrefix = isLastSub ? "└── " : "├── ";
-      const slugs = sub.skills.map((s) => s.slug).join(", ");
-      treeLines.push(`${childIndent}${subPrefix}${sub.name}  →  ${slugs}`);
-    });
-  });
-  treeLines.push("```");
-  sections.push(treeLines.join("\n"));
-
-  // 2. Detailed tables grouped by category
+  const bySlug = new Map(skills.map(s => [s.slug, s]));
+  const lines = ["```text", "saratonin-skills"];
   for (const cat of tree) {
-    sections.push(`### ${cat.icon} ${formatCategoryLabel(cat)}`);
-
-    const rows = [];
+    const last = cat === tree.at(-1);
+    lines.push(`${last ? "└" : "├"}── ${label(cat)}`);
     for (const sub of cat.subcategories) {
-      for (const s of sub.skills) {
-        const link = `[**${s.name}**](${s.path})`;
-        const originBadge =
-          s.origin === "original"
-            ? "Original"
-            : s.upstream
-              ? `[Curated](${s.upstream})`
-              : "Curated";
-        const note = (s.why_i_use_it || s.description).replace(/\|/g, "\\|");
-        const tags = s.tags.map((t) => `\`${t}\``).join(" ");
-        rows.push(`| ${link} | ${sub.name} | ${originBadge} | ${note} | ${tags} |`);
+      const fork = sub === cat.subcategories.at(-1) ? "└" : "├";
+      lines.push(`${last ? " " : "│"}   ${fork}── ${sub.name}  →  ${sub.skills.join(", ")}`);
+    }
+  }
+  lines.push("```");
+  for (const cat of tree) {
+    lines.push("", `### ${label(cat)}`, "", "| Skill | Pick it when... | Try saying | Basis |", "| :--- | :--- | :--- | :--- |");
+    for (const sub of cat.subcategories) {
+      for (const slug of sub.skills) {
+        const s = bySlug.get(slug);
+        const source = s.upstream ? `[Source](${s.upstream})` : "Original";
+        const basis = s.review_url ? `[${cell(s.evidence)}](${s.review_url})` : cell(s.evidence);
+        lines.push(`| [**${slug}**](${s.path}) | ${cell(s.why_i_use_it)} | ${cell(s.example)} | ${source} · ${basis} |`);
       }
     }
-
-    sections.push(
-      [
-        "| Skill | Focus | Origin | Why It's In The Stack | Tags |",
-        "| :--- | :--- | :--- | :--- | :--- |",
-        ...rows,
-      ].join("\n")
-    );
   }
-
-  return sections.join("\n\n");
+  return lines.join("\n");
 }
 
-function updateReadme(catalogMarkdown) {
-  if (!fs.existsSync(README_PATH)) return;
-  const readme = fs.readFileSync(README_PATH, "utf8");
-  const startIdx = readme.indexOf(START_MARKER);
-  const endIdx = readme.indexOf(END_MARKER);
-
-  if (startIdx === -1 || endIdx === -1) {
-    console.warn("Catalog markers not found in README.md; skipping README update.");
-    return;
-  }
-
-  const before = readme.slice(0, startIdx + START_MARKER.length);
-  const after = readme.slice(endIdx);
-  const updated = `${before}\n\n${catalogMarkdown}\n\n${after}`;
-  fs.writeFileSync(README_PATH, updated, "utf8");
+function updateReadme(markdown) {
+  const readme = fs.readFileSync("README.md", "utf8");
+  const start = readme.indexOf(START);
+  const end = readme.indexOf(END);
+  assert(start >= 0 && end > start && start === readme.lastIndexOf(START) && end === readme.lastIndexOf(END), "Expected one ordered pair of README catalog markers");
+  const updated = `${readme.slice(0, start + START.length)}\n\n${markdown}\n\n${readme.slice(end)}`;
+  if (updated !== readme) fs.writeFileSync("README.md", updated);
 }
 
 const skills = loadSkills();
 const tree = buildCategoryTree(skills);
-
-const catalog = {
-  repo: REPO,
-  count: skills.length,
-  categories: tree.map((cat) => ({
-    name: cat.name,
-    subtitle: cat.subtitle,
-    icon: cat.icon,
-    subcategories: cat.subcategories.map((sub) => ({
-      name: sub.name,
-      skills: sub.skills.map((s) => s.slug),
-    })),
-  })),
-  skills,
-};
-
-fs.writeFileSync(CATALOG_PATH, `${JSON.stringify(catalog, null, 2)}\n`, "utf8");
+const catalog = { repo: REPO, count: skills.length, categories: tree, skills };
 updateReadme(renderCatalogMarkdown(skills, tree));
-
-console.log(
-  `Generated skills.json and updated README.md with ${skills.length} skill(s) across ${tree.length} category(ies).`
-);
+fs.writeFileSync("skills.json", JSON.stringify(catalog, null, 2) + "\n");
+console.log(`Catalog: ${skills.length} skills across ${tree.length} categories.`);
