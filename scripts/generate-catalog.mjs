@@ -17,21 +17,47 @@ const README_PATH = path.resolve("README.md");
 const START_MARKER = "<!-- SKILLS_CATALOG:START -->";
 const END_MARKER = "<!-- SKILLS_CATALOG:END -->";
 
-const CATEGORY_ORDER = [
-  "Design",
-  "Product",
-  "Engineering",
-  "Content & Creator",
-  "General",
-];
-
-const CATEGORY_ICONS = {
-  Design: "🎨",
-  Product: "🧠",
-  Engineering: "⚡",
-  "Content & Creator": "🎬",
-  General: "✨",
+const CATEGORY_META = {
+  Design: {
+    icon: "🎨",
+    subtitle: "How it looks & feels",
+    order: 1,
+  },
+  Product: {
+    icon: "🧠",
+    subtitle: "What to build & why",
+    order: 2,
+  },
+  Engineering: {
+    icon: "⚡",
+    subtitle: "How it works & ships",
+    order: 3,
+  },
+  "Content & Creator": {
+    icon: "🎬",
+    subtitle: "How you share it",
+    order: 4,
+  },
+  General: {
+    icon: "✨",
+    subtitle: "Everyday builder boosters",
+    order: 5,
+  },
 };
+
+function getCategoryMeta(category) {
+  return (
+    CATEGORY_META[category] || {
+      icon: "📁",
+      subtitle: null,
+      order: 99,
+    }
+  );
+}
+
+function formatCategoryLabel(cat) {
+  return cat.subtitle ? `${cat.name} (${cat.subtitle})` : cat.name;
+}
 
 function parseFrontmatter(markdown) {
   const match = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/);
@@ -141,15 +167,14 @@ function buildCategoryTree(skills) {
   }
 
   const sortedCategories = [...catMap.keys()].sort((a, b) => {
-    const ia = CATEGORY_ORDER.indexOf(a);
-    const ib = CATEGORY_ORDER.indexOf(b);
-    if (ia !== -1 && ib !== -1) return ia - ib;
-    if (ia !== -1) return -1;
-    if (ib !== -1) return 1;
+    const ma = getCategoryMeta(a);
+    const mb = getCategoryMeta(b);
+    if (ma.order !== mb.order) return ma.order - mb.order;
     return a.localeCompare(b);
   });
 
   return sortedCategories.map((category) => {
+    const meta = getCategoryMeta(category);
     const subMap = catMap.get(category);
     const subcategories = [...subMap.keys()]
       .sort((a, b) => a.localeCompare(b))
@@ -160,7 +185,8 @@ function buildCategoryTree(skills) {
 
     return {
       name: category,
-      icon: CATEGORY_ICONS[category] || "📁",
+      subtitle: meta.subtitle,
+      icon: meta.icon,
       subcategories,
     };
   });
@@ -179,7 +205,7 @@ function renderCatalogMarkdown(skills, tree) {
     const isLastCat = catIdx === tree.length - 1;
     const catPrefix = isLastCat ? "└── " : "├── ";
     const childIndent = isLastCat ? "    " : "│   ";
-    treeLines.push(`${catPrefix}${cat.icon} ${cat.name}`);
+    treeLines.push(`${catPrefix}${cat.icon} ${formatCategoryLabel(cat)}`);
 
     cat.subcategories.forEach((sub, subIdx) => {
       const isLastSub = subIdx === cat.subcategories.length - 1;
@@ -193,7 +219,7 @@ function renderCatalogMarkdown(skills, tree) {
 
   // 2. Detailed tables grouped by category
   for (const cat of tree) {
-    sections.push(`### ${cat.icon} ${cat.name}`);
+    sections.push(`### ${cat.icon} ${formatCategoryLabel(cat)}`);
 
     const rows = [];
     for (const sub of cat.subcategories) {
@@ -248,6 +274,7 @@ const catalog = {
   count: skills.length,
   categories: tree.map((cat) => ({
     name: cat.name,
+    subtitle: cat.subtitle,
     icon: cat.icon,
     subcategories: cat.subcategories.map((sub) => ({
       name: sub.name,

@@ -24,11 +24,11 @@ npx skills add saratonin-git/saratonin-skills --skill shadcn-ui
 
 ```text
 saratonin-skills
-└── 🎨 Design
+└── 🎨 Design (How it looks & feels)
     └── Frontend & UI  →  shadcn-ui
 ```
 
-### 🎨 Design
+### 🎨 Design (How it looks & feels)
 
 | Skill | Focus | Origin | Why It's In The Stack | Tags |
 | :--- | :--- | :--- | :--- | :--- |
@@ -44,7 +44,7 @@ Every skill lives in a flat `skills/<skill-slug>/SKILL.md` folder so agent auto-
 ---
 name: my-skill
 description: Short summary of what this skill does and when to use it.
-category: Design # Design | Product | Engineering | Content & Creator
+category: Design # Design (How it looks & feels) | Product (What to build & why) | Engineering (How it works & ships) | Content & Creator (How you share it)
 subcategory: Frontend & UI
 origin: original # or "curated"
 upstream: https://... # optional, for curated skills
