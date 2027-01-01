@@ -1,8 +1,8 @@
-# ✨ Saratonin Skills — The Vibe Builder Stack
+# ✨ Saratonin Skills: The Vibe Builder Stack
 
 > **Battle-tested AI agent skills for vibe builders who ship products that actually work, look great, and are fun to build.**
 
-Most vibe-coded apps look like generic AI slop and break the moment someone clicks around. This is my living library of **original** and **curated** Agent Skills — organized by craft so your AI coding agent builds with real taste, clean structure, and zero fluff.
+Most vibe-coded apps look like generic AI slop and break the moment someone clicks around. This is my living library of **original** and **curated** Agent Skills, organized by craft so your AI coding agent builds with real taste, clean structure, and zero fluff.
 
 ## Quick Install
 
@@ -32,7 +32,7 @@ saratonin-skills
 
 | Skill | Focus | Origin | Why It's In The Stack | Tags |
 | :--- | :--- | :--- | :--- | :--- |
-| [**shadcn-ui**](skills/shadcn-ui/SKILL.md) | Frontend & UI | [Curated](https://ui.shadcn.com) | Stops AI agents from hand-rolling custom divs and hardcoded hex colors — enforces semantic tokens and accessible Radix/shadcn composition. | `design-system` `react` `tailwind` `ui` |
+| [**shadcn-ui**](skills/shadcn-ui/SKILL.md) | Frontend & UI | [Curated](https://ui.shadcn.com) | Stops AI agents from hand-rolling custom divs and hardcoded hex colors. Enforces semantic tokens and accessible Radix/shadcn composition. | `design-system` `react` `tailwind` `ui` |
 
 <!-- SKILLS_CATALOG:END -->
 

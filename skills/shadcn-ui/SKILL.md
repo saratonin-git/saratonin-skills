@@ -1,13 +1,13 @@
 ---
 name: shadcn-ui
-description: Manages shadcn/ui components and design systems — adding, searching, fixing, styling, and composing UI with semantic tokens and CLI tooling.
+description: Manages shadcn/ui components and design systems: adding, searching, fixing, styling, and composing UI with semantic tokens and CLI tooling.
 category: Design
 subcategory: Frontend & UI
 origin: curated
 upstream: https://ui.shadcn.com
 license: MIT
 tags: [design-system, react, tailwind, ui]
-why_i_use_it: Stops AI agents from hand-rolling custom divs and hardcoded hex colors — enforces semantic tokens and accessible Radix/shadcn composition.
+why_i_use_it: Stops AI agents from hand-rolling custom divs and hardcoded hex colors. Enforces semantic tokens and accessible Radix/shadcn composition.
 added: 2027-01-01
 ---
 
@@ -20,7 +20,7 @@ A framework for building UI, components, and design systems. Components are adde
 1. **Use existing components first.** Check `src/components/ui/` and run `pnpm dlx shadcn@latest search` before writing custom UI markup.
 2. **Compose, don't reinvent.** Combine `Card`, `Badge`, `Table`, `Tabs`, `Chart`, `Sheet`, `Separator`, `Progress`, and `Button` rather than hand-rolling styled `div`s.
 3. **Use built-in variants before custom styles.** Prefer `variant="outline"`, `size="sm"`, etc.
-4. **Use semantic tokens.** Use `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border-border` — never raw Tailwind palette colors or hardcoded hex values inside components.
+4. **Use semantic tokens.** Use `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, never raw Tailwind palette colors or hardcoded hex values inside components.
 
 ## Critical Rules
 
